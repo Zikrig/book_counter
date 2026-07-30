@@ -1,0 +1,97 @@
+{
+  "name": "book-counter",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.3",
+  "publisher": "Zigrik",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "achievements",
+    "literature",
+    "lines of code",
+    "fun",
+    "gamification"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "bookCounter.showProgress",
+        "title": "%command.showProgress%"
+      },
+      {
+        "command": "bookCounter.showAchievements",
+        "title": "%command.showAchievements%"
+      },
+      {
+        "command": "bookCounter.recount",
+        "title": "%command.recount%"
+      },
+      {
+        "command": "bookCounter.resetAchievements",
+        "title": "%command.resetAchievements%"
+      }
+    ],
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "bookCounter.excludeGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/out/**",
+            "**/build/**",
+            "**/.git/**",
+            "**/vendor/**",
+            "**/__pycache__/**",
+            "**/.venv/**",
+            "**/venv/**",
+            "**/target/**",
+            "**/.next/**",
+            "**/coverage/**"
+          ],
+          "description": "%config.excludeGlobs%"
+        },
+        "bookCounter.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showStatusBar%"
+        },
+        "bookCounter.locale": {
+          "type": "string",
+          "enum": ["auto", "en", "ru"],
+          "default": "auto",
+          "description": "%config.locale%",
+          "enumDescriptions": [
+            "%config.locale.auto%",
+            "%config.locale.en%",
+            "%config.locale.ru%"
+          ]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

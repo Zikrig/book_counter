@@ -1,0 +1,15 @@
+{
+  "displayName": "Book Counter",
+  "description": "Unlock pop-culture volume achievements as your project's text grows — from a long tweet to the English Wikipedia.",
+  "command.showProgress": "Book Counter: Show Progress",
+  "command.showAchievements": "Book Counter: Show Achievements",
+  "command.recount": "Book Counter: Recount Now",
+  "command.resetAchievements": "Book Counter: Reset Achievements (this project)",
+  "config.title": "Book Counter",
+  "config.excludeGlobs": "Glob patterns excluded from character counting.",
+  "config.showStatusBar": "Show current literary milestone in the status bar.",
+  "config.locale": "Language for milestone titles and messages.",
+  "config.locale.auto": "Follow VS Code / Cursor UI language",
+  "config.locale.en": "English",
+  "config.locale.ru": "Russian"
+}

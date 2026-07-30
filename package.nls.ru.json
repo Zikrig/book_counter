@@ -1,0 +1,15 @@
+{
+  "displayName": "Book Counter",
+  "description": "Ачивки по объёму текста в проекте — от длинного твита до английской Википедии (Паддингтон, Рик и Морти, NYT и т.д.).",
+  "command.showProgress": "Book Counter: Показать прогресс",
+  "command.showAchievements": "Book Counter: Показать ачивки",
+  "command.recount": "Book Counter: Пересчитать сейчас",
+  "command.resetAchievements": "Book Counter: Сбросить ачивки (этот проект)",
+  "config.title": "Book Counter",
+  "config.excludeGlobs": "Glob-шаблоны, исключаемые из подсчёта знаков.",
+  "config.showStatusBar": "Показывать текущую литературную ступень в статус-баре.",
+  "config.locale": "Язык названий произведений и сообщений.",
+  "config.locale.auto": "Как в интерфейсе VS Code / Cursor",
+  "config.locale.en": "English",
+  "config.locale.ru": "Русский"
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Book Counter — achievement mockup</title>
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --panel: #252526;
+      --border: #3c3c3c;
+      --text: #cccccc;
+      --muted: #9d9d9d;
+      --title: #ffffff;
+      --accent: #c9a227;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 0%, #2a2a2e 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      padding: 48px 24px;
+    }
+    h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 28px;
+      text-align: center;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .card {
+      width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 20px 18px;
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 16px 18px;
+      align-items: start;
+    }
+    .card img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      display: block;
+    }
+    .meta { min-width: 0; }
+    .volume {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+    .name {
+      font-size: 18px;
+      font-weight: 650;
+      color: var(--title);
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+    .caption {
+      grid-column: 1 / -1;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin: 0;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .caption strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .label {
+      width: 360px;
+      font-size: 11px;
+      color: var(--muted);
+      margin: -16px 0 0;
+      text-align: center;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Achievement toast mockup · data/basic.png</h1>
+  <div class="row">
+    <div class="col">
+      <article class="card" aria-label="RU achievement">
+        <img src="../data/basic.png" alt="" />
+        <div class="meta">
+          <div class="volume">2.5k знаков</div>
+          <h2 class="name">Газетная заметка</h2>
+        </div>
+        <p class="caption">
+          <strong>Поздравляем!</strong> Объём проекта превысил среднюю газетную заметку.
+          Остановите машины… или хотя бы автосохранение.
+        </p>
+      </article>
+      <div class="label">ru</div>
+    </div>
+
+    <div class="col">
+      <article class="card" aria-label="EN achievement">
+        <img src="../data/basic.png" alt="" />
+        <div class="meta">
+          <div class="volume">2.5k chars</div>
+          <h2 class="name">A Newspaper Brief</h2>
+        </div>
+        <p class="caption">
+          <strong>Congratulations!</strong> Your project's volume has surpassed an average newspaper brief.
+          Stop the presses — or at least the auto-save.
+        </p>
+      </article>
+      <div class="label">en</div>
+    </div>
+  </div>
+</body>
+</html>
