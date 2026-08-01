@@ -25,6 +25,7 @@ export class BookCounter {
   private lockedRoots: string[] = [];
   private unlocked = new Set<string>();
   private totalChars = 0;
+  private lineCount = 0;
   private fileCount = 0;
   private recountTimer: ReturnType<typeof setTimeout> | undefined;
   private statusBar: vscode.StatusBarItem | undefined;
@@ -133,8 +134,11 @@ export class BookCounter {
         return;
       }
 
-      const { totalChars, fileCount } = await countProjectChars(this.lockedRoots);
+      const { totalChars, lineCount, fileCount } = await countProjectChars(
+        this.lockedRoots
+      );
       this.totalChars = totalChars;
+      this.lineCount = lineCount;
       this.fileCount = fileCount;
       await saveLastTotal(this.ctx, totalChars);
 
@@ -144,6 +148,7 @@ export class BookCounter {
       if (manual && newly.length === 0) {
         const cur = currentMilestone(totalChars);
         const next = nextMilestone(totalChars);
+        const localeTag = getLocale() === "ru" ? "ru-RU" : "en-US";
         const curLabel = cur
           ? `${milestoneTitle(cur)} (${formatChars(cur.chars)})`
           : t("nothingYet");
@@ -157,6 +162,7 @@ export class BookCounter {
         void vscode.window.showInformationMessage(
           t("recountSummary", {
             chars: formatChars(totalChars),
+            lines: lineCount.toLocaleString(localeTag),
             files: fileCount,
             level: curLabel,
             next: nextLabel,
@@ -222,11 +228,11 @@ export class BookCounter {
   private showProgress(): void {
     const cur = currentMilestone(this.totalChars);
     const next = nextMilestone(this.totalChars);
+    const localeTag = getLocale() === "ru" ? "ru-RU" : "en-US";
     const parts = [
       t("progressVolume", {
-        chars: this.totalChars.toLocaleString(
-          getLocale() === "ru" ? "ru-RU" : "en-US"
-        ),
+        chars: this.totalChars.toLocaleString(localeTag),
+        lines: this.lineCount.toLocaleString(localeTag),
         files: this.fileCount,
       }),
       t("progressRoots", {

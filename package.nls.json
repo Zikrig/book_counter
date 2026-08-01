@@ -1,6 +1,6 @@
 {
   "displayName": "Book Counter",
-  "description": "Unlock pop-culture volume achievements as your project's text grows — from a long tweet to the English Wikipedia.",
+  "description": "How big is your project? Book Counter measures the text in your workspace and unlocks literary volume achievements as it grows — from a tweet and a school essay to Eugene Onegin, the New York Times, Harry Potter, and Wikipedia. See progress in the status bar; each milestone unlocks once per project.",
   "command.showProgress": "Book Counter: Show Progress",
   "command.showAchievements": "Book Counter: Show Achievements",
   "command.recount": "Book Counter: Recount Now",

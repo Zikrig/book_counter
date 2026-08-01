@@ -80,14 +80,15 @@ export function getExcludeGlobs(): string[] {
 }
 
 /**
- * Count characters in text files under locked roots only.
+ * Count characters and lines in text files under locked roots only.
  */
 export async function countProjectChars(lockedRoots: string[]): Promise<{
   totalChars: number;
+  lineCount: number;
   fileCount: number;
 }> {
   if (lockedRoots.length === 0) {
-    return { totalChars: 0, fileCount: 0 };
+    return { totalChars: 0, lineCount: 0, fileCount: 0 };
   }
 
   const excludes = getExcludeGlobs();
@@ -96,6 +97,7 @@ export async function countProjectChars(lockedRoots: string[]): Promise<{
     excludes.length > 0 ? `{${excludes.join(",")}}` : undefined;
 
   let totalChars = 0;
+  let lineCount = 0;
   let fileCount = 0;
 
   const folders = vscode.workspace.workspaceFolders ?? [];
@@ -119,12 +121,12 @@ export async function countProjectChars(lockedRoots: string[]): Promise<{
       }
       try {
         const data = await vscode.workspace.fs.readFile(uri);
-        // UTF-8 byte length ≈ character count for ASCII-heavy code;
-        // decode for proper Unicode character count
         const text = Buffer.from(data).toString("utf8");
-        // Strip BOM if present; length ≈ characters for source code
         const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
         totalChars += body.length;
+        if (body.length > 0) {
+          lineCount += body.split(/\r\n|\n|\r/).length;
+        }
         fileCount += 1;
       } catch {
         // unreadable / deleted mid-scan
@@ -132,5 +134,5 @@ export async function countProjectChars(lockedRoots: string[]): Promise<{
     }
   }
 
-  return { totalChars, fileCount };
+  return { totalChars, lineCount, fileCount };
 }

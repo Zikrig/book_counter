@@ -1,6 +1,8 @@
 # Book Counter
 
-VS Code / Cursor extension: unlock volume milestones as your project's **text** grows.
+How big is your project? Book Counter measures the text in your workspace and unlocks literary volume achievements as it grows — from a tweet and a school essay to Eugene Onegin, the New York Times, Harry Potter, and beyond. See progress in the status bar; each milestone unlocks once per project.
+
+VS Code / Cursor extension. Counts **text** files only; non-text (images, PDFs…) ignored.
 
 ## Localization
 
@@ -12,19 +14,39 @@ VS Code / Cursor extension: unlock volume milestones as your project's **text** 
 |------:|-----------|
 | 280 | A Tweet |
 | 2.5k | A Newspaper Brief |
-| 12k | A School Essay |
-| 50k | Rick and Morty |
+| 7.2k | Action Comics #1 (first Superman) |
+| 12k | A School Essay (~2000 words) |
+| 18k | Rick and Morty (one episode) |
 | 80k | The Epic of Gilgamesh |
-| 120k | Batman v Superman |
+| 120k | Batman vs Superman |
 | 180k | Eugene Onegin |
 | 280k | The Great Gatsby |
 | 530k | 1984 |
 | 650k | The New York Times |
+| 940k | The Two Towers |
+| 1.12M | Dune |
+| 1.6M | Ulysses |
 | 1.8M | A Game of Thrones |
+| 2.9M | The Lord of the Rings |
 | 3.5M | War and Peace |
-| 6.5M | Harry Potter |
-| 7.5M | In Search of Lost Time |
-| 10M | Wikipedia |
+| 4M | Atlas Shrugged |
+| 4.8M | Dune (complete) |
+| 5.5M | All of Shakespeare |
+| 6.5M | All of Harry Potter |
+| 7.5M | The Dark Tower |
+| 11M | A Song of Ice and Fire |
+| 17M | One Piece |
+| 22M | Discworld |
+| 30M | Minecraft source code |
+| 50M | The Original Star Trek |
+| 70M | All of Stephen King |
+| 115M | All of Asimov |
+| 150M | Blender source code |
+| 210M | The Loud House: Revamped |
+| 264M | Encyclopædia Britannica |
+| 400M | FreeBSD source code |
+| 900M | The Doctor Who franchise |
+| 1.5B | Linux source code |
 
 ## Rules
 

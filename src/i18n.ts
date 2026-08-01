@@ -22,8 +22,8 @@ const UI = {
     ru: "Вы прошли всю шкалу.",
   },
   recountSummary: {
-    en: "Book Counter: {chars} chars in {files} text files. Level: {level}. {next}",
-    ru: "Book Counter: {chars} знаков в {files} текстовых файлах. Уровень: {level}. {next}",
+    en: "Book Counter: {chars} chars ({lines} lines in {files} text files). Level: {level}. {next}",
+    ru: "Book Counter: {chars} знаков ({lines} строк в {files} текстовых файлах). Уровень: {level}. {next}",
   },
   nextLine: {
     en: "Next: {title} at {at} ({left} to go)",
@@ -66,8 +66,8 @@ const UI = {
     ru: "до «{title}»",
   },
   progressVolume: {
-    en: "Text volume: {chars} characters ({files} files)",
-    ru: "Объём текста: {chars} знаков ({files} файлов)",
+    en: "Text volume: {chars} characters ({lines} lines in {files} files)",
+    ru: "Объём текста: {chars} знаков ({lines} строк в {files} файлах)",
   },
   progressRoots: {
     en: "Locked roots: {roots}",
