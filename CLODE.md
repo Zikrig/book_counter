@@ -16,6 +16,8 @@
 | `src/i18n.ts` | `getLocale` / `t` / `L` — UI-строки |
 | `src/textFiles.ts` | whitelist/blacklist расширений |
 | `package.json` + `package.nls*.json` | команды, settings, nls для манифеста |
+| `CHANGELOG.md` | release notes для Marketplace (последняя секция = что нового) |
+| `README.md` | публичная документация на странице расширения |
 
 ## Инварианты
 - Ачивка с одним `id` — **один раз на проект** (`bookCounter.unlockedIds`).
