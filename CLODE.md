@@ -25,7 +25,7 @@
 - Не-текст не считается.
 - Язык: `bookCounter.locale` = `auto`|`en`|`ru` (auto → `vscode.env.language`).
 - Пороги ≈ объём англ. текста (слова × ~6), не «круглые» фантазии.
-- Своя шкала: `bookCounter.scaleMode` = `custom` + `customScaleFile` или `customScale`.
+- Своя шкала: `bookCounter.scaleMode` = `custom` + `customScaleFile` или `customScale`; файл может быть относительным к workspace, абсолютным или использовать `${userHome}` / `${workspaceFolder}`.
 - Исключения по имени: `bookCounter.excludeNamePatterns` (substring / regex).
 - Git-коммиты считаются только для locked roots с `.git`; вложенные репо не дублируются.
 - Подсчёт **инкрементальный**: кэш per-file в `bookCounter.fileCache`; save/watcher обновляют один файл.

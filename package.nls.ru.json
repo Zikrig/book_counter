@@ -13,7 +13,7 @@
   "config.locale.en": "English",
   "config.locale.ru": "Русский",
   "config.scaleMode": "Встроенная литературная шкала или свои ступени.",
-  "config.customScaleFile": "Путь к JSON-файлу со своей шкалой (от корня workspace). Если scaleMode = custom.",
+  "config.customScaleFile": "Путь к JSON-файлу со своей шкалой. Относительный путь — от корня workspace; поддерживаются абсолютные пути и ${userHome}/${workspaceFolder}. Если scaleMode = custom.",
   "config.customScale": "Своя шкала прямо в настройках. Если scaleMode = custom и файл не задан.",
   "config.excludeNamePatterns": "Исключить файлы по имени: подстрока или regex по пути, имени файла или сегменту пути.",
   "config.excludeNamePatterns.pattern": "Шаблон или regex.",

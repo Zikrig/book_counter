@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as path from "path";
 import { LString } from "./i18n";
 import { MILESTONES, Milestone } from "./scale";
 
@@ -73,15 +74,40 @@ function parseMilestones(raw: unknown[]): readonly Milestone[] {
   return sortMilestones(parsed);
 }
 
-async function loadScaleFile(relativePath: string): Promise<readonly Milestone[]> {
+function expandPath(value: string, folder?: vscode.WorkspaceFolder): string {
+  const home =
+    process.env.USERPROFILE?.trim() || process.env.HOME?.trim() || "";
+  let expanded = value;
+
+  if (home) {
+    expanded = expanded.replaceAll("${userHome}", home);
+  }
+  if (folder) {
+    expanded = expanded.replaceAll("${workspaceFolder}", folder.uri.fsPath);
+  }
+
+  return expanded;
+}
+
+async function loadScaleFile(configuredPath: string): Promise<readonly Milestone[]> {
   const folders = vscode.workspace.workspaceFolders;
-  if (!folders?.length) {
-    throw new Error("Open a workspace folder to load a custom scale file.");
+  if (!folders?.length && !path.isAbsolute(expandPath(configuredPath))) {
+    throw new Error(
+      "Open a workspace folder or use an absolute custom scale file path."
+    );
   }
 
   let lastError: unknown;
-  for (const folder of folders) {
-    const uri = vscode.Uri.joinPath(folder.uri, relativePath);
+  const candidates = folders?.length
+    ? folders.map((folder) => {
+        const expanded = expandPath(configuredPath, folder);
+        return path.isAbsolute(expanded)
+          ? vscode.Uri.file(expanded)
+          : vscode.Uri.joinPath(folder.uri, expanded);
+      })
+    : [vscode.Uri.file(expandPath(configuredPath))];
+
+  for (const uri of candidates) {
     try {
       const data = await vscode.workspace.fs.readFile(uri);
       const json = JSON.parse(Buffer.from(data).toString("utf8"));
@@ -96,7 +122,7 @@ async function loadScaleFile(relativePath: string): Promise<readonly Milestone[]
 
   throw lastError instanceof Error
     ? lastError
-    : new Error(`Could not read custom scale file: ${relativePath}`);
+    : new Error(`Could not read custom scale file: ${configuredPath}`);
 }
 
 /** Built-in scale or user-defined milestones from settings / JSON file. */

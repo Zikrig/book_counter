@@ -7,6 +7,7 @@
 - **Name-based excludes** — `bookCounter.excludeNamePatterns` (substring or regex on path, file name, or path segment).
 - **Git commit count** — shown in progress for locked roots with `.git` (nested repos not double-counted).
 - **Custom scale** — `bookCounter.scaleMode`, `customScaleFile`, or inline `customScale`.
+- **Global custom scale files** — `customScaleFile` accepts absolute paths and `${userHome}` / `${workspaceFolder}` variables.
 
 ### Changed
 - Performance on large workspaces due to incremental cache.

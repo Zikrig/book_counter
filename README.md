@@ -55,12 +55,24 @@ VS Code / Cursor extension. Counts **text** files only; non-text (images, PDFsâ€
 
 ## Settings
 
+### How to configure
+
+1. Press `Ctrl+Shift+P` to open the Command Palette.
+2. Run **Preferences: Open Settings (UI)**.
+3. Enter `bookCounter` in the search field.
+4. Select the **User** tab to apply settings globally, or the **Workspace** tab
+   to apply them only to the current project.
+
+User settings are shared by all projects. Workspace settings override them for
+the current project. Achievements, counters, and the file cache are always
+stored separately for each project.
+
 | Setting | Description |
 |---------|-------------|
 | `bookCounter.excludeGlobs` | Glob patterns to skip (folders like `node_modules`) |
 | `bookCounter.excludeNamePatterns` | Exclude by substring or regex on path / name / segment |
 | `bookCounter.scaleMode` | `default` or `custom` |
-| `bookCounter.customScaleFile` | JSON file with milestones (when custom) |
+| `bookCounter.customScaleFile` | JSON file with milestones (when custom); relative to workspace, or absolute / `${userHome}` / `${workspaceFolder}` |
 | `bookCounter.customScale` | Inline milestones array (when custom) |
 | `bookCounter.locale` | `auto` \| `en` \| `ru` |
 | `bookCounter.reconcileIntervalMinutes` | Full cache reconcile interval in minutes (`0` = off, default `30`) |
@@ -81,6 +93,21 @@ Custom scale JSON example:
 ```
 
 Each field can be a plain string or `{ "en": "...", "ru": "..." }`.
+
+For one custom scale shared by all projects, put the file outside the project and
+set the option in your user settings:
+
+```json
+{
+  "bookCounter.scaleMode": "custom",
+  "bookCounter.customScaleFile": "${userHome}/.config/book-counter/scale.json"
+}
+```
+
+`customScaleFile` also accepts an absolute path. `${workspaceFolder}` resolves
+to the current workspace folder. User settings and project state are separate:
+the settings can be global, while achievements and counting cache remain
+stored independently for each project.
 
 Name exclude example:
 

@@ -13,7 +13,7 @@
   "config.locale.en": "English",
   "config.locale.ru": "Russian",
   "config.scaleMode": "Use the built-in literary scale or your own custom milestones.",
-  "config.customScaleFile": "Path to a JSON file with custom milestones (relative to workspace root). Used when scaleMode is custom.",
+  "config.customScaleFile": "Path to a JSON file with custom milestones. Relative paths use the workspace root; absolute paths and ${userHome}/${workspaceFolder} are supported. Used when scaleMode is custom.",
   "config.customScale": "Inline custom milestones array. Used when scaleMode is custom and customScaleFile is empty or missing.",
   "config.excludeNamePatterns": "Exclude files by name: substring or regex match on path, file name, or any path segment.",
   "config.excludeNamePatterns.pattern": "Text or regex pattern to match.",
