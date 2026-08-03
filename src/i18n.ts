@@ -22,8 +22,16 @@ const UI = {
     ru: "Вы прошли всю шкалу.",
   },
   recountSummary: {
-    en: "Book Counter: {chars} chars ({lines} lines in {files} text files). Level: {level}. {next}",
-    ru: "Book Counter: {chars} знаков ({lines} строк в {files} текстовых файлах). Уровень: {level}. {next}",
+    en: "Book Counter: {chars} chars ({lines} lines in {files} text files){gitSuffix}. Level: {level}. {next}",
+    ru: "Book Counter: {chars} знаков ({lines} строк в {files} текстовых файлах){gitSuffix}. Уровень: {level}. {next}",
+  },
+  gitCommits: {
+    en: " · Git commits: {count}",
+    ru: " · Коммитов в git: {count}",
+  },
+  gitCommitsLine: {
+    en: "Git commits: {count}",
+    ru: "Коммитов в git: {count}",
   },
   nextLine: {
     en: "Next: {title} at {at} ({left} to go)",

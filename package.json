@@ -84,6 +84,120 @@
             "%config.locale.en%",
             "%config.locale.ru%"
           ]
+        },
+        "bookCounter.scaleMode": {
+          "type": "string",
+          "enum": ["default", "custom"],
+          "default": "default",
+          "description": "%config.scaleMode%"
+        },
+        "bookCounter.customScaleFile": {
+          "type": "string",
+          "default": "",
+          "description": "%config.customScaleFile%"
+        },
+        "bookCounter.customScale": {
+          "type": "array",
+          "default": [],
+          "description": "%config.customScale%",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "chars": { "type": "number" },
+              "title": {
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": { "type": "string" },
+                      "ru": { "type": "string" }
+                    },
+                    "required": ["en", "ru"]
+                  }
+                ]
+              },
+              "author": {
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": { "type": "string" },
+                      "ru": { "type": "string" }
+                    },
+                    "required": ["en", "ru"]
+                  }
+                ]
+              },
+              "object": {
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": { "type": "string" },
+                      "ru": { "type": "string" }
+                    },
+                    "required": ["en", "ru"]
+                  }
+                ]
+              },
+              "joke": {
+                "oneOf": [
+                  { "type": "string" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "en": { "type": "string" },
+                      "ru": { "type": "string" }
+                    },
+                    "required": ["en", "ru"]
+                  }
+                ]
+              }
+            },
+            "required": ["id", "chars", "title", "author", "object", "joke"]
+          }
+        },
+        "bookCounter.excludeNamePatterns": {
+          "type": "array",
+          "default": [],
+          "description": "%config.excludeNamePatterns%",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "%config.excludeNamePatterns.pattern%"
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["substring", "regex"],
+                "default": "substring",
+                "description": "%config.excludeNamePatterns.kind%"
+              },
+              "target": {
+                "type": "string",
+                "enum": ["path", "name", "segment"],
+                "default": "path",
+                "description": "%config.excludeNamePatterns.target%"
+              }
+            },
+            "required": ["pattern"]
+          }
+        },
+        "bookCounter.reconcileIntervalMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "description": "%config.reconcileIntervalMinutes%"
+        },
+        "bookCounter.gitPath": {
+          "type": "string",
+          "default": "",
+          "description": "%config.gitPath%"
         }
       }
     }

@@ -594,9 +594,12 @@ export function formatChars(n: number): string {
   return String(n);
 }
 
-export function currentMilestone(totalChars: number): Milestone | undefined {
+export function currentMilestone(
+  totalChars: number,
+  milestones: readonly Milestone[] = MILESTONES
+): Milestone | undefined {
   let current: Milestone | undefined;
-  for (const m of MILESTONES) {
+  for (const m of milestones) {
     if (totalChars >= m.chars) {
       current = m;
     } else {
@@ -606,6 +609,9 @@ export function currentMilestone(totalChars: number): Milestone | undefined {
   return current;
 }
 
-export function nextMilestone(totalChars: number): Milestone | undefined {
-  return MILESTONES.find((m) => totalChars < m.chars);
+export function nextMilestone(
+  totalChars: number,
+  milestones: readonly Milestone[] = MILESTONES
+): Milestone | undefined {
+  return milestones.find((m) => totalChars < m.chars);
 }

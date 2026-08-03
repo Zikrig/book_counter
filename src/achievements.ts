@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
 import {
-  MILESTONES,
   Milestone,
   currentMilestone,
   formatChars,
@@ -10,16 +9,32 @@ import {
   milestoneTitle,
   nextMilestone,
 } from "./scale";
+import { loadMilestones } from "./customScale";
+import { countGitCommits } from "./gitStats";
 import { getLocale, t } from "./i18n";
 import {
+  BULK_CHANGE_THRESHOLD,
+  FileChangeKind,
+  PersistedCache,
+  applyChangeAsync,
+  buildFullCache,
   ensureLockedRoots,
-  countProjectChars,
+  isCacheValid,
   isUnderLockedRoot,
+  loadCache,
   loadState,
+  normalizePath,
   resetAchievements,
+  restoreTotals,
+  saveCache,
   saveLastTotal,
   saveUnlocked,
 } from "./counter";
+
+interface PendingChange {
+  uri: vscode.Uri;
+  kind: FileChangeKind;
+}
 
 export class BookCounter {
   private lockedRoots: string[] = [];
@@ -27,9 +42,14 @@ export class BookCounter {
   private totalChars = 0;
   private lineCount = 0;
   private fileCount = 0;
-  private recountTimer: ReturnType<typeof setTimeout> | undefined;
+  private gitCommits: number | undefined;
+  private milestones: readonly Milestone[] = [];
+  private fileCache: PersistedCache | undefined;
+  private pending = new Map<string, PendingChange>();
+  private flushTimer: ReturnType<typeof setTimeout> | undefined;
+  private reconcileTimer: ReturnType<typeof setInterval> | undefined;
   private statusBar: vscode.StatusBarItem | undefined;
-  private scanning = false;
+  private opQueue: Promise<void> = Promise.resolve();
 
   constructor(private readonly ctx: vscode.ExtensionContext) {}
 
@@ -37,7 +57,7 @@ export class BookCounter {
     this.lockedRoots = await ensureLockedRoots(this.ctx);
     const state = loadState(this.ctx);
     this.unlocked = new Set(state.unlockedIds);
-    this.totalChars = state.lastTotal;
+    this.milestones = await loadMilestones();
 
     const showBar = vscode.workspace
       .getConfiguration("bookCounter")
@@ -55,13 +75,13 @@ export class BookCounter {
 
     this.ctx.subscriptions.push(
       vscode.commands.registerCommand("bookCounter.showProgress", () =>
-        this.showProgress()
+        void this.showProgress()
       ),
       vscode.commands.registerCommand("bookCounter.showAchievements", () =>
         this.showAchievements()
       ),
       vscode.commands.registerCommand("bookCounter.recount", () =>
-        this.recount(true)
+        void this.fullRecount(true)
       ),
       vscode.commands.registerCommand("bookCounter.resetAchievements", () =>
         this.reset()
@@ -73,56 +93,146 @@ export class BookCounter {
           }
           this.updateStatusBar();
         }
+        if (
+          e.affectsConfiguration("bookCounter.scaleMode") ||
+          e.affectsConfiguration("bookCounter.customScale") ||
+          e.affectsConfiguration("bookCounter.customScaleFile")
+        ) {
+          void this.onScaleSettingsChanged();
+        }
+        if (
+          e.affectsConfiguration("bookCounter.excludeGlobs") ||
+          e.affectsConfiguration("bookCounter.excludeNamePatterns")
+        ) {
+          void this.onExcludeSettingsChanged();
+        }
+        if (e.affectsConfiguration("bookCounter.reconcileIntervalMinutes")) {
+          this.resetReconcileTimer();
+        }
       })
     );
 
     this.watch();
-    await this.recount(false);
+    this.startReconcileTimer();
+
+    const cached = loadCache(this.ctx);
+    if (isCacheValid(cached, this.lockedRoots)) {
+      this.fileCache = cached;
+      const totals = restoreTotals(cached);
+      this.totalChars = totals.totalChars;
+      this.lineCount = totals.lineCount;
+      this.fileCount = totals.fileCount;
+      this.updateStatusBar();
+      await this.refreshGitStats();
+    } else {
+      this.totalChars = state.lastTotal;
+      await this.fullRecount(false);
+    }
+  }
+
+  private async onScaleSettingsChanged(): Promise<void> {
+    this.milestones = await loadMilestones();
+    this.updateStatusBar();
+  }
+
+  private async onExcludeSettingsChanged(): Promise<void> {
+    await this.fullRecount(false);
   }
 
   private watch(): void {
     const watcher = vscode.workspace.createFileSystemWatcher("**/*");
-    const schedule = (uri: vscode.Uri) => {
+    const schedule = (uri: vscode.Uri, kind: FileChangeKind) => {
       if (!isUnderLockedRoot(uri, this.lockedRoots)) {
         return;
       }
-      this.scheduleRecount();
+      this.scheduleChange(uri, kind);
     };
-    watcher.onDidCreate(schedule);
-    watcher.onDidChange(schedule);
-    watcher.onDidDelete(schedule);
+    watcher.onDidCreate((uri) => schedule(uri, "create"));
+    watcher.onDidChange((uri) => schedule(uri, "change"));
+    watcher.onDidDelete((uri) => schedule(uri, "delete"));
     this.ctx.subscriptions.push(watcher);
 
     this.ctx.subscriptions.push(
       vscode.workspace.onDidSaveTextDocument((doc) => {
         if (isUnderLockedRoot(doc.uri, this.lockedRoots)) {
-          this.scheduleRecount();
+          this.scheduleChange(doc.uri, "change");
         }
       })
     );
-
-    this.ctx.subscriptions.push(
-      vscode.workspace.onDidChangeWorkspaceFolders(() => {
-        this.scheduleRecount();
-      })
-    );
   }
 
-  private scheduleRecount(): void {
-    if (this.recountTimer) {
-      clearTimeout(this.recountTimer);
+  private scheduleChange(uri: vscode.Uri, kind: FileChangeKind): void {
+    const key = normalizePath(uri.fsPath);
+    const existing = this.pending.get(key);
+    if (kind === "delete") {
+      this.pending.set(key, { uri, kind: "delete" });
+    } else if (!existing || existing.kind !== "delete") {
+      this.pending.set(key, { uri, kind });
     }
-    this.recountTimer = setTimeout(() => {
-      void this.recount(false);
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+    }
+    this.flushTimer = setTimeout(() => {
+      void this.flushPending();
     }, 1500);
   }
 
-  async recount(manual: boolean): Promise<void> {
-    if (this.scanning) {
+  private enqueue(op: () => Promise<void>): Promise<void> {
+    this.opQueue = this.opQueue.then(op, op);
+    return this.opQueue;
+  }
+
+  private async flushPending(): Promise<void> {
+    if (this.pending.size === 0) {
       return;
     }
-    this.scanning = true;
+    const batch = new Map(this.pending);
+    this.pending.clear();
+
+    if (batch.size > BULK_CHANGE_THRESHOLD) {
+      await this.fullRecount(false);
+      return;
+    }
+
+    await this.enqueue(async () => {
+      await this.applyIncremental(batch);
+    });
+  }
+
+  private async applyIncremental(batch: Map<string, PendingChange>): Promise<void> {
+    if (this.lockedRoots.length === 0) {
+      return;
+    }
+
+    if (!this.fileCache) {
+      await this.fullRecount(false);
+      return;
+    }
+
+    let cache = this.fileCache;
+    for (const { uri, kind } of batch.values()) {
+      cache = await applyChangeAsync(cache, uri, kind);
+    }
+
     try {
+      await saveCache(this.ctx, cache);
+    } catch {
+      await this.fullRecount(false);
+      return;
+    }
+
+    this.fileCache = cache;
+    const totals = restoreTotals(cache);
+    this.totalChars = totals.totalChars;
+    this.lineCount = totals.lineCount;
+    this.fileCount = totals.fileCount;
+    await saveLastTotal(this.ctx, totals.totalChars);
+    await this.unlockReached();
+    this.updateStatusBar();
+  }
+
+  async fullRecount(manual: boolean): Promise<void> {
+    await this.enqueue(async () => {
       if (this.lockedRoots.length === 0) {
         this.lockedRoots = await ensureLockedRoots(this.ctx);
       }
@@ -134,20 +244,31 @@ export class BookCounter {
         return;
       }
 
-      const { totalChars, lineCount, fileCount } = await countProjectChars(
-        this.lockedRoots
-      );
-      this.totalChars = totalChars;
-      this.lineCount = lineCount;
-      this.fileCount = fileCount;
-      await saveLastTotal(this.ctx, totalChars);
+      const [cache, gitCommits] = await Promise.all([
+        buildFullCache(this.lockedRoots),
+        countGitCommits(this.lockedRoots),
+      ]);
+
+      this.fileCache = cache;
+      const totals = restoreTotals(cache);
+      this.totalChars = totals.totalChars;
+      this.lineCount = totals.lineCount;
+      this.fileCount = totals.fileCount;
+      this.gitCommits = gitCommits;
+
+      try {
+        await saveCache(this.ctx, cache);
+      } catch {
+        // Cache too large — keep in-memory totals for this session.
+      }
+      await saveLastTotal(this.ctx, totals.totalChars);
 
       const newly = await this.unlockReached();
       this.updateStatusBar();
 
       if (manual && newly.length === 0) {
-        const cur = currentMilestone(totalChars);
-        const next = nextMilestone(totalChars);
+        const cur = currentMilestone(totals.totalChars, this.milestones);
+        const next = nextMilestone(totals.totalChars, this.milestones);
         const localeTag = getLocale() === "ru" ? "ru-RU" : "en-US";
         const curLabel = cur
           ? `${milestoneTitle(cur)} (${formatChars(cur.chars)})`
@@ -156,27 +277,70 @@ export class BookCounter {
           ? t("nextLine", {
               title: milestoneTitle(next),
               at: formatChars(next.chars),
-              left: formatChars(next.chars - totalChars),
+              left: formatChars(next.chars - totals.totalChars),
             })
           : t("scaleComplete");
         void vscode.window.showInformationMessage(
           t("recountSummary", {
-            chars: formatChars(totalChars),
-            lines: lineCount.toLocaleString(localeTag),
-            files: fileCount,
+            chars: formatChars(totals.totalChars),
+            lines: totals.lineCount.toLocaleString(localeTag),
+            files: totals.fileCount,
+            gitSuffix: this.gitSuffix(localeTag),
             level: curLabel,
             next: nextLabel,
           })
         );
       }
-    } finally {
-      this.scanning = false;
+    });
+  }
+
+  private async refreshGitStats(): Promise<void> {
+    if (this.lockedRoots.length === 0) {
+      return;
     }
+    this.gitCommits = await countGitCommits(this.lockedRoots);
+  }
+
+  private getReconcileIntervalMs(): number {
+    const minutes = vscode.workspace
+      .getConfiguration("bookCounter")
+      .get<number>("reconcileIntervalMinutes", 30);
+    if (minutes <= 0) {
+      return 0;
+    }
+    return minutes * 60 * 1000;
+  }
+
+  private startReconcileTimer(): void {
+    this.resetReconcileTimer();
+  }
+
+  private resetReconcileTimer(): void {
+    if (this.reconcileTimer) {
+      clearInterval(this.reconcileTimer);
+      this.reconcileTimer = undefined;
+    }
+    const ms = this.getReconcileIntervalMs();
+    if (ms <= 0) {
+      return;
+    }
+    this.reconcileTimer = setInterval(() => {
+      void this.fullRecount(false);
+    }, ms);
+  }
+
+  private gitSuffix(localeTag: string): string {
+    if (this.gitCommits === undefined) {
+      return "";
+    }
+    return t("gitCommits", {
+      count: this.gitCommits.toLocaleString(localeTag),
+    });
   }
 
   private async unlockReached(): Promise<Milestone[]> {
     const newly: Milestone[] = [];
-    for (const m of MILESTONES) {
+    for (const m of this.milestones) {
       if (this.totalChars >= m.chars && !this.unlocked.has(m.id)) {
         this.unlocked.add(m.id);
         newly.push(m);
@@ -202,6 +366,11 @@ export class BookCounter {
     if (extraCount > 0) {
       body += ` ${t("unlockExtra", { extra: extraCount })}`;
     }
+    const localeTag = getLocale() === "ru" ? "ru-RU" : "en-US";
+    const gitPart = this.gitSuffix(localeTag);
+    if (gitPart) {
+      body += gitPart;
+    }
     const showLabel = t("showAchievements");
     void vscode.window
       .showInformationMessage(body, showLabel)
@@ -216,18 +385,22 @@ export class BookCounter {
     if (!this.statusBar) {
       return;
     }
-    const cur = currentMilestone(this.totalChars);
+    const cur = currentMilestone(this.totalChars, this.milestones);
     if (!cur) {
-      const first = MILESTONES[0]!;
-      this.statusBar.text = `$(book) ${formatChars(this.totalChars)} · ${t("beforeFirst", { title: milestoneTitle(first) })}`;
+      const first = this.milestones[0];
+      const before = first
+        ? t("beforeFirst", { title: milestoneTitle(first) })
+        : t("nothingYet");
+      this.statusBar.text = `$(book) ${formatChars(this.totalChars)} · ${before}`;
     } else {
       this.statusBar.text = `$(book) ${formatChars(this.totalChars)} · ${milestoneTitle(cur)}`;
     }
   }
 
-  private showProgress(): void {
-    const cur = currentMilestone(this.totalChars);
-    const next = nextMilestone(this.totalChars);
+  private async showProgress(): Promise<void> {
+    await this.refreshGitStats();
+    const cur = currentMilestone(this.totalChars, this.milestones);
+    const next = nextMilestone(this.totalChars, this.milestones);
     const localeTag = getLocale() === "ru" ? "ru-RU" : "en-US";
     const parts = [
       t("progressVolume", {
@@ -235,6 +408,13 @@ export class BookCounter {
         lines: this.lineCount.toLocaleString(localeTag),
         files: this.fileCount,
       }),
+      ...(this.gitCommits !== undefined
+        ? [
+            t("gitCommitsLine", {
+              count: this.gitCommits.toLocaleString(localeTag),
+            }),
+          ]
+        : []),
       t("progressRoots", {
         roots: this.lockedRoots.length
           ? this.lockedRoots.join("; ")
@@ -255,14 +435,14 @@ export class BookCounter {
         : t("progressNextDone"),
       t("progressUnlocked", {
         have: this.unlocked.size,
-        total: MILESTONES.length,
+        total: this.milestones.length,
       }),
     ];
     void vscode.window.showInformationMessage(parts.join(" · "));
   }
 
   private async showAchievements(): Promise<void> {
-    const items: vscode.QuickPickItem[] = MILESTONES.map((m) => {
+    const items: vscode.QuickPickItem[] = this.milestones.map((m) => {
       const got = this.unlocked.has(m.id);
       return {
         label: `${got ? "$(check)" : "$(circle-outline)"} ${milestoneTitle(m)}`,
@@ -276,7 +456,7 @@ export class BookCounter {
     await vscode.window.showQuickPick(items, {
       title: t("achievementsTitle", {
         have: this.unlocked.size,
-        total: MILESTONES.length,
+        total: this.milestones.length,
         chars: formatChars(this.totalChars),
       }),
       matchOnDescription: true,
@@ -304,8 +484,11 @@ export class BookCounter {
   }
 
   dispose(): void {
-    if (this.recountTimer) {
-      clearTimeout(this.recountTimer);
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+    }
+    if (this.reconcileTimer) {
+      clearInterval(this.reconcileTimer);
     }
   }
 }

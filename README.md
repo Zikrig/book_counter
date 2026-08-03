@@ -51,6 +51,45 @@ VS Code / Cursor extension. Counts **text** files only; non-text (images, PDFs�
 ## Rules
 
 - Each achievement once per project · locked roots from first run · text files only
+- Optional: custom scale, name-based excludes, git commit count in progress
+
+## Settings
+
+| Setting | Description |
+|---------|-------------|
+| `bookCounter.excludeGlobs` | Glob patterns to skip (folders like `node_modules`) |
+| `bookCounter.excludeNamePatterns` | Exclude by substring or regex on path / name / segment |
+| `bookCounter.scaleMode` | `default` or `custom` |
+| `bookCounter.customScaleFile` | JSON file with milestones (when custom) |
+| `bookCounter.customScale` | Inline milestones array (when custom) |
+| `bookCounter.locale` | `auto` \| `en` \| `ru` |
+| `bookCounter.reconcileIntervalMinutes` | Full cache reconcile interval in minutes (`0` = off, default `30`) |
+
+Custom scale JSON example:
+
+```json
+[
+  {
+    "id": "note",
+    "chars": 1000,
+    "title": "A note",
+    "author": "You",
+    "object": "a note",
+    "joke": "Keep writing."
+  }
+]
+```
+
+Each field can be a plain string or `{ "en": "...", "ru": "..." }`.
+
+Name exclude example:
+
+```json
+[
+  { "pattern": ".spec.", "kind": "regex", "target": "name" },
+  { "pattern": "fixtures", "kind": "substring", "target": "segment" }
+]
+```
 
 ## Develop
 

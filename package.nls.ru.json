@@ -11,5 +11,14 @@
   "config.locale": "Язык названий произведений и сообщений.",
   "config.locale.auto": "Как в интерфейсе VS Code / Cursor",
   "config.locale.en": "English",
-  "config.locale.ru": "Русский"
+  "config.locale.ru": "Русский",
+  "config.scaleMode": "Встроенная литературная шкала или свои ступени.",
+  "config.customScaleFile": "Путь к JSON-файлу со своей шкалой (от корня workspace). Если scaleMode = custom.",
+  "config.customScale": "Своя шкала прямо в настройках. Если scaleMode = custom и файл не задан.",
+  "config.excludeNamePatterns": "Исключить файлы по имени: подстрока или regex по пути, имени файла или сегменту пути.",
+  "config.excludeNamePatterns.pattern": "Шаблон или regex.",
+  "config.excludeNamePatterns.kind": "substring или regex.",
+  "config.excludeNamePatterns.target": "path — полный путь; name — только имя файла; segment — любая папка или файл в пути.",
+  "config.reconcileIntervalMinutes": "Интервал полной сверки кэша в минутах (0 = выключено).",
+  "config.gitPath": "Путь к git.exe, если не находится автоматически (например C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe)."
 }
